@@ -86,7 +86,7 @@ Commit to the prototype branch; open a pull request if `gh` is available, otherw
 
 ## 7. Screenshots for the dashboard
 
-Right after it's created and wired, before going live, capture every variant for the dashboard ([../references/screenshots.md](../references/screenshots.md)). The dashboard is where the user checks that the variants are the right ones, so the screenshots must be there before anything is served. Look at them yourself first: each should differ and match its factors.
+Right after it's created and wired, before going live, capture every variant for the dashboard ([../references/screenshots.md](../references/screenshots.md)). The dashboard is where the user checks that the variants are the right ones, so the screenshots must be there before anything is served. Look at them yourself first: each should differ and match its factors. For a website, capture the full page and set the preview URL, so the user can scroll each variant and open it in the browser from the dashboard.
 
 If capture can't succeed, say so in a line and let the user decide in step 8 whether to go live without them.
 
