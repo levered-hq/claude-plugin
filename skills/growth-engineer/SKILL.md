@@ -62,7 +62,7 @@ Read from what they say how much they want to hold; don't ask them to pick a mod
 - [references/integration-sdk.md](references/integration-sdk.md) — `useVariant`, exposures, rewards, API key
 - [references/integration-web-tag.md](references/integration-web-tag.md) — the hosted script tag for surfaces outside the repo
 - [references/quick-research.md](references/quick-research.md) — public evidence on the first look
-- [references/screenshots.md](references/screenshots.md) — capturing variants for the dashboard
+- [references/screenshots.md](references/screenshots.md) — capturing variants for the dashboard, after create and before go-live
 - [references/state.md](references/state.md) — the `.levered/` folder and resuming
 - [references/permissions.md](references/permissions.md) — pre-approvals outside auto mode, and trimming them after launch
 

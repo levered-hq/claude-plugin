@@ -84,13 +84,15 @@ Continue only after both raw events arrived for each test user and step 1 is eit
 
 Commit to the prototype branch; open a pull request if `gh` is available, otherwise say it's on the branch. Tell the user plainly what's theirs: merge, **every secret their hosting needs, by name and where it goes**, and deploy.
 
-## 7. Go live
+## 7. Screenshots for the dashboard
 
-Going live is worth it once events can reach Levered. Run `levered serve <id> --dry-run --json`, then ask once, as a card: "Go live? Once you deploy the branch, visitors on <surface> will see the <n> versions; <holdout>% keep today's page so we can measure the gain." (with `--control none`, leave out the holdout clause; with `--control external`, say "keep the current version") **[Go live (Recommended)] [Not yet]**. Then `levered optimizations update <id> --status live`, and confirm with `levered optimizations show <id>`. If they can't deploy yet, say it's waiting on their deploy in `.levered/STATUS.md` (step 9).
+Right after it's created and wired, before going live, capture every variant for the dashboard ([../references/screenshots.md](../references/screenshots.md)). The dashboard is where the user checks that the variants are the right ones, so the screenshots must be there before anything is served. Look at them yourself first: each should differ and match its factors.
 
-## 8. Screenshots for the dashboard
+If capture can't succeed, say so in a line and let the user decide in step 8 whether to go live without them.
 
-Once it's live, capture every variant for the dashboard **in the background** ([../references/screenshots.md](../references/screenshots.md)), and carry on with step 9 while it runs.
+## 8. Go live
+
+Going live is worth it once events can reach Levered and the variants are on the dashboard. Run `levered serve <id> --dry-run --json`, then ask once, as a card: "The <n> versions are on the dashboard: <dashboard link>. Go live? Once you deploy the branch, visitors on <surface> will see them; <holdout>% keep today's page so we can measure the gain." (with `--control none`, leave out the holdout clause; with `--control external`, say "keep the current version"; if step 7 failed, say the dashboard has no previews yet) **[Go live (Recommended)] [Not yet]**. Then `levered optimizations update <id> --status live`, and confirm with `levered optimizations show <id>`. If they can't deploy yet, say it's waiting on their deploy in `.levered/STATUS.md` (step 9).
 
 ## 9. Set up what comes next
 
