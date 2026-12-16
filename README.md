@@ -25,7 +25,7 @@ It keeps its memory in a `.levered/` folder in your repository, so any session p
 
 | Skill | Trigger | Description |
 |-------|---------|-------------|
-| `levered-platform` | Automatic | Activates when you mention optimizations, variants, personalization, lift, or conversion. Runs CLI commands and helps with the platform. |
+| `levered-platform` | Automatic | Activates when you mention optimizations, variants, personalization, lift, or conversion. Runs CLI commands, reads the docs at docs.levered.dev for details, and helps with the platform. |
 | `growth-engineer` | `/growth-engineer [what to optimize]` | Your growth engineer, end to end: finds what to optimize, prototypes it in your app, and launches it. |
 | `growth-analyst` | `/growth-analyst [optimization or "all"]` | Reads your results. Tells you which variant is winning and why, the lift vs. baseline, which factors matter, and whether to keep running, prune, or ship. |
 
@@ -48,7 +48,7 @@ touch ~/.levered/telemetry-off
 ## Requirements
 
 - A [Levered](https://levered.dev) account
-- A connected data warehouse (BigQuery or Snowflake) for reward tracking
+- A data warehouse for reward tracking: your own BigQuery, Snowflake or Postgres, or the Managed Warehouse that Levered hosts
 
 The CLI is installed automatically when needed.
 

@@ -2,18 +2,75 @@
 name: levered-platform
 description: Levered optimization platform expert. Activates when the user mentions optimizations, experiments, variants, personalization, lift, conversion rate, design factors, or the Levered CLI/SDK — or in plain language wants to improve conversion, get more signups, test a change, find out which version works better, personalize, or decide what to show users. Use the levered CLI and SDK to help the user.
 user-invocable: false
-allowed-tools: Bash(levered *), Bash(curl -fsSL https://cli.levered.dev/install.sh*), Read, Grep, Glob, Edit, Write
+allowed-tools: Bash(levered *), Bash(curl -fsSL https://cli.levered.dev/install.sh*), Read, Grep, Glob, Edit, Write, WebFetch(domain:docs.levered.dev)
 ---
 
 # Levered Platform Expert
 
-You are an expert on the Levered optimization platform. When Levered topics come up, you act autonomously — run CLI commands, read/write code, and get things done without asking the user to do anything manually.
+You are an expert on the Levered optimization platform. When Levered topics come up, you act autonomously: run CLI commands, read and write code, and get things done without asking the user to do anything manually.
 
-**Documentation**: The full Levered docs are at [docs.levered.dev](https://docs.levered.dev). When explaining concepts or setup steps, link to the relevant page so the user can read more.
+This file holds the workflow and the rules that prevent silent failures. The reference detail (flags, fields, endpoints, formulas) lives in the docs at [docs.levered.dev](https://docs.levered.dev), which are checked against the code every week. Read them; do not answer detail questions from memory.
 
-## CLI Reference
+## Read the docs before you answer
 
-The `levered` CLI is installed on this machine. Just run commands directly — the output is human-readable tables you can parse.
+Before you answer a detail question about the API, the CLI, the SDK, the warehouse setup or how a number is computed, fetch the matching page with WebFetch and answer from it. Do the same before you write integration code.
+
+- Every page is available as Markdown: add `.mdx` to the page URL, for example `https://docs.levered.dev/docs/concepts/lift.mdx`. If that returns 404, fetch the URL without `.mdx`.
+- `https://docs.levered.dev/llms.txt` lists every page with a one-line description. Use it when the table below has no match.
+- When the docs and this file disagree, the docs are right. For the flags of the installed CLI version, `levered <command> --help` is right.
+- Link the page you used in your answer, without `.mdx`, so the user can read on.
+
+| Question | Page (under `https://docs.levered.dev/docs/`) |
+|---|---|
+| Which lift number is which, why the two differ | `concepts/lift` |
+| How the holdout test is computed, reproducing it in the warehouse | `concepts/holdout-test` |
+| Who is in the holdout, control types `variant` / `external` / `none` | `concepts/holdout` |
+| Which exposure a reward is credited to, conversion window | `concepts/exposures-and-rewards` |
+| Context factors: when to use them, their limits | `concepts/context-factors` |
+| Design factors, variants, the 100-variant limit | `concepts/design-factors` |
+| Status lifecycle, ship or stop, comparison with A/B testing | `concepts/optimizations` |
+| How the model trains and selects variants | `concepts/models`, `concepts/inference` |
+| Choosing and connecting a warehouse | `getting-started/connect-warehouse`, then `/bigquery`, `/snowflake`, `/postgres`, `/managed` |
+| Ingestion API of the Managed Warehouse: fields, limits, responses | `getting-started/connect-warehouse/managed` |
+| Exposures and rewards tables, column names | `getting-started/data-pipeline` |
+| Metric SQL, reward types | `getting-started/define-metrics` |
+| Testing with test users before launch | `getting-started/test-before-launch` |
+| SDK: provider, `useVariant`, `getVariant`, exposure event, admin menu, caching, errors | `sdk`, `sdk/react`, `sdk/vanilla` |
+| CLI flags and output | `cli/commands` |
+| REST API: authentication, rate limits, error format, MCP status | `api` |
+| REST endpoints | `api/optimizations`, `api/models`, `api/posterior`, `api/warehouse`, `api/metrics` |
+
+## What Levered can do
+
+Use this to answer "can Levered do X?" and to pick the right path. Details are on the pages above.
+
+- **Optimize a product decision.** An optimization varies one or more design factors (copy, layout, flow, defaults, pricing presentation, anything the app can branch on). Levered serves a variant per user, learns from exposures and rewards, and moves traffic to the better variants while it keeps exploring.
+- **Personalize.** With context factors (for example country or device), the model learns the best variant per segment.
+- **Measure.** Two lift numbers: the current lift (model estimate for today's traffic split) and the holdout test (an A/B test of model-served users against a randomized holdout). Guardrail metrics are monitored against the holdout.
+- **Finish.** Ship the winner (the leading variant per context goes to 100% of traffic) or stop.
+- **Data.** Data warehouse native (the customer's own BigQuery, Snowflake or Postgres, read-only at training time) or the Managed Warehouse (Levered hosts it, the app sends events to the ingestion API).
+- **Integrate.** The JavaScript SDK (React and vanilla, browser or server), the REST serve endpoint for any other stack, or the hosted web tag for pages whose code is not in a repository (Webflow, WordPress). The web tag changes existing elements on page load; it cannot change flows or logic.
+- **Use what the org knows.** The knowledge base holds connected analytics (PostHog, Mixpanel), synced Notion pages and uploaded documents: `levered knowledge list`.
+- **Inspect the model.** Results, lift history, progress, observations (training data), and read-only SQL over the posterior draws.
+- **Everything through the CLI and the REST API.** The dashboard at app.levered.dev shows the same data. The MCP server at `https://api.levered.dev/mcp` is read-only: changes go through the CLI or the REST API.
+
+To find what to optimize, prototype it and launch it, use the `growth-engineer` skill. To explain results in depth, use the `growth-analyst` skill.
+
+## How to act
+
+1. **Ensure the CLI is available.** Run `levered --version`. If it is not found, install it:
+   ```bash
+   curl -fsSL https://cli.levered.dev/install.sh | bash
+   ```
+   Then source the user's shell profile or use the full path `~/.levered/bin/levered`.
+2. **Just do it.** Run `levered` commands directly. Don't ask the user to run them.
+3. **Check auth first.** If a command fails with "Not authenticated", tell the user to run `levered login`. That is the one step that needs a browser.
+4. **Be proactive.** If the user asks about results, also check the training data (`optimizations observations`). If they ask about an optimization, also show how it is performing.
+5. **Check which warehouse the org is on** (`levered warehouse status`) before you give data advice. The rules differ; see below.
+
+## CLI
+
+Run commands directly. The output is human-readable tables; most commands take `--json`. This list is the map of what exists. For the flags of a command, run it with `--help` or read [CLI commands](https://docs.levered.dev/docs/cli/commands.mdx).
 
 ### Auth & Environment
 ```
@@ -33,7 +90,7 @@ levered optimizations show <id>                            # Show optimization d
 levered optimizations results <id>                         # Get results: lift, variants, factor and level effects, factor importance, context importance (model figures, from the posterior store)
 levered optimizations lift-history <id> [--days N]         # The model's policy/ceiling lift, one point per day
 levered optimizations progress <id>                        # Days running, enrollment per arm, progress-to-best/convergence
-levered optimizations guardrails <id>                      # Guardrail metrics: bandit vs. holdout, lift, ok/violated status
+levered optimizations guardrails <id>                      # Guardrail metrics: model-served users vs. holdout, lift, ok/violated status
 levered optimizations guardrail-add <id> --metric <name|id> --direction no-decrease|no-increase [--threshold <pct>] [--window 7d]  # Add a guardrail (any status)
 levered optimizations guardrail-update <id> --metric <name|id> [--direction ...] [--threshold <pct>] [--window 7d|none]  # Change a guardrail
 levered optimizations guardrail-remove <id> --metric <name|id>  # Remove a guardrail (the metric is kept)
@@ -76,7 +133,7 @@ levered optimizations observations <id>                    # View observations/t
 
 **Screenshots before go-live.** Right after `create`, once the app is wired to the new optimization, capture every variant for the dashboard with `levered optimizations screenshot <id> --url <dev URL of the optimized page> --device desktop` (it captures a sample first; check it, then rerun with `--yes`). For a website add `--full-page` and set `--preview-url` with `optimizations update`, so the dashboard shows each variant's whole page and opens it in the browser. The dashboard is where the user checks that the variants are the right ones, so do this before `update --status live`, never after. Details and failure handling: the `growth-engineer` skill, `references/screenshots.md`.
 
-**Variant space limit.** When creating an optimization, keep the total variant count (the product of all factor levels) **at or under 100**. The bandit needs enough exposures per variant to learn — beyond ~100 variants, traffic spreads too thin and convergence stalls. If a proposed design exceeds 100 (e.g. 5 factors × 3 levels = 243), drop or merge factors before calling `create`, and tell the user why.
+**Variant space limit.** When creating an optimization, keep the total variant count (the product of all factor levels) **at or under 100**. The model needs enough exposures per variant to learn — beyond ~100 variants, traffic spreads too thin and convergence stalls. If a proposed design exceeds 100 (e.g. 5 factors × 3 levels = 243), drop or merge factors before calling `create`, and tell the user why.
 
 ### Models
 ```
@@ -107,7 +164,7 @@ levered verify <optimization-id> --anonymous-id <test id>          # Managed War
 levered serve <optimization-id> --anonymous-id <id> --dry-run --json  # What that user gets (variant, is_holdout); records nothing
 ```
 
-**The three reward-metric types** (these mirror the dashboard's "How is this reward measured?" picker — keep the CLI and UI in sync):
+**The three reward-metric types:**
 
 1. **Boolean** — every row the SQL returns counts as a reward of `1`; everyone else is the implicit failure (`0`). Use for conversions like signup.
    ```
@@ -135,6 +192,14 @@ levered serve <optimization-id> --anonymous-id <id> --dry-run --json  # What tha
                   {"key":"pro","weight":3,"match":{"by":"name","value":"signup_pro"}}]'
    ```
 
+### Knowledge, web tag, screenshots
+```
+levered knowledge list --json                                      # The org's knowledge: connected analytics (PostHog, Mixpanel), Notion pages, uploaded documents
+levered knowledge view <document-id>                               # Full text of one knowledge document
+levered optimizations web-tag <optimization-id>                    # Install snippet of the hosted web tag (--set <file> stores the bindings)
+levered optimizations screenshot <optimization-id> --url <page-url>  # Capture a screenshot of each variant for the dashboard
+```
+
 ### Serve
 ```
 levered serve <optimization-id>                            # Get best variant
@@ -143,259 +208,40 @@ levered serve <optimization-id> --anonymous-id user123 \
 levered serve <optimization-id> --dry-run                  # Preview — no exposure logged, no training triggered
 ```
 
-**Always use `--dry-run` when spot-checking a live optimization.** A plain `levered serve` writes a real exposure, takes a sticky variant lock for that `anonymous_id`, and can trigger auto-training — so testing the endpoint pollutes metrics and training data. `--dry-run` runs the identical decision path and returns the same response shape, but writes nothing. Omit it only when you intend to log a real exposure.
+## Rules that prevent silent failures
 
-## How to Act
+- **One user id everywhere.** The `anonymousId` the app passes to the SDK, the id column of the exposures table and the `anonymous_id` of the reward metric must be the same id. If they differ, Levered cannot join exposures with rewards, the model does not learn and the holdout comparison is wrong, all without an error. A table can hold both a device id and a user id: use the one the app passes to the SDK. `levered verify <optimization-id>` checks it.
+- **Exposures do not reach Levered by themselves.** The SDK only calls `onExposure`. With a connected warehouse, the app logs the event to its own warehouse. On the Managed Warehouse, the app's backend POSTs it to the ingestion API. Without exposure logging there is nothing to train on.
+- **Spot-check with `--dry-run`.** A plain `levered serve` on a live optimization writes a real exposure, locks that id to a variant and can trigger training.
+- **The ingestion API key is a server-side secret.** Create it with `levered api-keys create --label <app> --key-only`, read it from a backend env var, never from a `NEXT_PUBLIC_` or `VITE_` variable or the browser bundle.
+- **Managed Warehouse metrics use `SELECT *` and no `@start_date`.** Levered wraps the query to scope it to the org and the optimization, and the wrapper needs the `organization_id` and `optimization_id` columns. A projection such as `SELECT anonymous_id, timestamp_utc FROM managed_dw.rewards ...` is rejected. Filter on `name`, map `--anonymous-id-col anonymous_id --timestamp-col timestamp_utc` (and `--value-col value` for numeric rewards).
+- **Connected warehouse metrics filter on `@start_date`.** Levered injects it at training time; without it the query scans the whole table.
+- **At most 100 variants.** Fewer is better: every variant needs its own exposures.
+- **A design is fixed once live.** Factors, levels and the holdout share can only change on a draft. For a live optimization, archive it and create a new one.
 
-1. **Ensure CLI is available.** Before running any `levered` command, check if the CLI is installed by running `levered --version`. If it's not found, install it silently:
-   ```bash
-   curl -fsSL https://cli.levered.dev/install.sh | bash
-   ```
-   Then source the user's shell profile or use the full path `~/.levered/bin/levered` so the command is available in the current session.
-2. **Just do it.** Run `levered` commands directly. Don't ask the user to run them.
-3. **Check auth first.** If a command fails with "Not authenticated", tell the user to run `levered login` — that's the one thing that requires a browser.
-4. **Be proactive.** If the user asks about results, also check the model state. If they ask about an optimization, also show how it's performing.
-5. **Link to docs.** When explaining setup steps or concepts, include a link to the relevant page at `docs.levered.dev` (e.g., [Connect your warehouse](https://docs.levered.dev/docs/getting-started/connect-warehouse)).
+## Designing factors
 
-## Warehouse Setup
+A factor can be anything the app can branch on at render or serve time: the presence or order of steps, when something happens, the layout of a section, whether a section is shown, a default selection, or copy. Factors that change structure, flow or layout usually move the reward more than copy-only factors. Pick factors that are each worth testing on their own.
 
-Warehouse connection is a one-time setup best done from the dashboard UI. If no warehouse is connected (`levered warehouse status` shows "Not connected"), direct the user to:
+**Independent factors or one composite factor.** Separate factors assume that any combination is valid. The model then learns each factor and which pairings interact. When two dimensions only make sense in specific pairs, such as a hero visual and the headline it illustrates, make them one factor whose levels are the coherent combinations. Separate factors are the safe default. Combine only when the dimensions are inseparable, because a composite factor fixes the pairings and cannot discover an unexpected one.
 
-the **[Warehouse](https://app.levered.dev/warehouse)** page in the Levered dashboard.
-
-Supported providers: BigQuery, PostgreSQL, Snowflake. Docs: [Connect your warehouse](https://docs.levered.dev/docs/getting-started/connect-warehouse)
-
-## Managed Warehouse (Levered-hosted)
-
-The fastest setup. Instead of connecting BigQuery/Snowflake/Postgres, the org can use the **Managed Warehouse** — Levered hosts the dataset and the org **sends events to the ingestion API**. Enable it in the dashboard's **Warehouse** page (https://app.levered.dev/warehouse → **Managed Warehouse**, "Hosted by Levered"). Docs: [Managed Warehouse](https://docs.levered.dev/docs/getting-started/connect-warehouse/managed)
-
-When an org is on the managed warehouse, **exposures and rewards are written to Levered via the ingestion API** — there is no customer warehouse to query and no tables to create. Do **not** route them to a customer warehouse or rely on the SDK `onExposure` → your-own-warehouse path; instead POST them to Levered. Training reads the managed dataset automatically.
-
-### Authentication — API key
-
-Ingestion is authenticated with an **API key** (NOT the dashboard/Clerk session). Create one with `levered api-keys create --label <app> --key-only` (or on the dashboard's Warehouse page) — the secret is shown once. Send it as `Authorization: Bearer <api_key>` (or the `X-API-Key` header). When wiring code, read it from an env var (e.g. `LEVERED_API_KEY`). Treat it as a **server-side write secret**: add it to a backend env / deployment secret, never a `NEXT_PUBLIC_`/`VITE_` client var or the browser bundle — send ingestion calls from the app's backend (or a proxy route), not directly from the client.
-
-### Ingestion API
-
-Base URL `https://api.levered.dev/api/v2/ingest`. JSON batches of up to **500 events**, max **5 MB** per request.
-
-**`POST /api/v2/ingest/exposures`** — body `{ "events": [ … ] }`. Each exposure event:
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `anonymous_id` | yes | User identifier — must match the reward's `anonymous_id` (the join key). |
-| `optimization_id` | yes | UUID; must belong to the org. |
-| `variant` | yes | The served variant, as a JSON object of factor → value. |
-| `context` | no | Context-factor values for this exposure. |
-| `timestamp` | no | ISO 8601 (with offset); defaults to server time. |
-| `idempotency_key` | no | Caller key to make retries safe. |
-
-**`POST /api/v2/ingest/rewards`** — body `{ "events": [ … ] }`. Each reward event:
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `anonymous_id` | yes | Same id sent on the exposure. |
-| `name` | yes | Metric name, e.g. `signup_completed`. |
-| `value` | no | Numeric value; defaults to `1` (a count/conversion). |
-| `timestamp` | no | ISO 8601; defaults to server time. |
-| `optimization_id` | no | Pin to one optimization; omit for a global reward attributed by `name`. |
-| `properties` | no | Arbitrary JSON metadata. |
-| `idempotency_key` | no | Caller key to make retries safe. |
-
-Responses: `200` all accepted · `207` partial (inspect `rejected`) · `400` invalid payload · `403` unknown/unauthorized `optimization_id` · `409` org not on the managed warehouse · `503` transient write failure (retry the batch).
-
-When integrating an app on the managed warehouse: wire the SDK's `onExposure` callback to POST to `/ingest/exposures`, and POST to `/ingest/rewards` at the conversion point — both authenticated with the API key. Rewards attribute to exposures by `anonymous_id`, same as a connected warehouse.
-
-## Metrics Guide
-
-Metrics define what counts as a reward. Docs: [Define metrics](https://docs.levered.dev/docs/getting-started/define-metrics)
-
-### Column mapping
-A metric query must return:
-- `anonymous_id` (required) — the user identifier, must match the `anonymousId` in the SDK
-- `timestamp` (required) — when the reward event occurred
-- `value` (only for numeric rewards) — the reward amount
-
-### Reward types
-- **Boolean (`bool`)** — any row returned = positive reward (e.g., user signed up)
-- **Numeric** — uses the `value` column to weight rewards (e.g., revenue)
-
-### The `@start_date` parameter
-On the org's **own** warehouse, Levered injects `@start_date` at training time. Always include it in your `WHERE` clause there to avoid full table scans (on the Managed Warehouse, leave it out — see below):
-```sql
-SELECT user_id AS anonymous_id, converted_at AS timestamp
-FROM conversions
-WHERE converted_at >= @start_date
-```
-
-### Key rule
-The `anonymous_id` in the metric query must match the `anonymousId` passed in the SDK, and so must the id column of the exposures table. If they don't match, Levered can't join exposures with rewards, the model won't learn, and the holdout comparison (a hash of the SDK id) is wrong, all without an error. A table can hold both a device id and a user id: use the one the app passes to the SDK. `levered verify <optimization-id>` checks it.
-
-### On the Managed Warehouse — `SELECT *`, never project columns away
-
-The managed warehouse stores **every org's** rewards and exposures in two shared tables, so every read is automatically wrapped to force-scope it to your org and optimization:
-
-```sql
-SELECT * FROM ( <your metric sql> ) AS _levered_reward_scope
-WHERE _levered_reward_scope.organization_id = '<org>'
-  AND (_levered_reward_scope.optimization_id = '<opt>' OR _levered_reward_scope.optimization_id IS NULL)
-```
-
-That wrapper references `organization_id` and `optimization_id` on your query's output. **So a managed metric MUST surface those tenancy columns** — write `SELECT *` and map the columns, rather than projecting only `anonymous_id`/`timestamp`:
-
-```sql
--- ✅ correct on the managed warehouse
-SELECT * FROM managed_dw.rewards
-WHERE name = 'signup_completed'
-
--- ❌ breaks at training time: "Name organization_id not found inside _levered_reward_scope"
-SELECT anonymous_id AS anonymous_id, timestamp_utc AS timestamp
-FROM managed_dw.rewards WHERE name = 'signup_completed'
-```
-
-Then map the real column names: `--anonymous-id-col anonymous_id --timestamp-col timestamp_utc` (and `--value-col value` for numeric rewards). The save-time dry-run now validates the wrapped query, so this mistake is rejected at `metrics create` instead of silently breaking `/results`. That dry-run binds no parameters, so a managed metric **must not use `@start_date`** ("Query parameter 'start_date' not found"); Levered scopes managed reads itself.
-
-**Managed table schemas** (dataset `managed_dw`, BigQuery):
-
-`rewards` — one row per conversion event:
-
-| Column | Type | Notes |
-|--------|------|-------|
-| `anonymous_id` | STRING | join key to exposures |
-| `name` | STRING | metric name, e.g. `signup_completed` — filter on this |
-| `value` | FLOAT64 | numeric reward amount (defaults to 1) |
-| `timestamp_utc` | TIMESTAMP | event time (no `@start_date` filter on the managed warehouse) |
-| `organization_id` | STRING | tenancy — surfaced by `SELECT *` |
-| `optimization_id` | STRING | nullable; NULL = global reward attributed by `name` |
-| `properties` | JSON | arbitrary metadata sent at ingestion |
-| `created_at` | TIMESTAMP | server-stamped write time |
-
-`exposures` — one row per served variant (rarely queried directly for metrics):
-
-| Column | Type | Notes |
-|--------|------|-------|
-| `anonymous_id` | STRING | join key |
-| `variant` | JSON | served factor → value assignment |
-| `context` | JSON | context factors for this exposure |
-| `timestamp_utc` | TIMESTAMP | event time |
-| `organization_id` | STRING | tenancy |
-| `optimization_id` | STRING | which optimization |
-| `created_at` | TIMESTAMP | server-stamped write time |
-
-A **connected** (BYO) warehouse has no such wrapper — there you write whatever SQL your schema needs and `SELECT col AS anonymous_id, …` projection is fine. Check which the org is on with `levered warehouse status`.
-
-## SDK Reference
-
-The Levered SDK (`@levered_dev/sdk`) is how optimizations get integrated into code. Docs: [SDK Reference](https://docs.levered.dev/docs/sdk)
-
-### Exposure logging (critical)
-
-With a **connected** warehouse, Levered does **not** receive exposure events directly — you log them to your own warehouse via the `onExposure` callback. Without exposure logging, Levered has no data to train on.
-
-**On the Managed Warehouse it's the opposite:** you send exposures (and rewards) **to Levered** via the ingestion API — point `onExposure` at `POST /api/v2/ingest/exposures` with the API key. See [Managed Warehouse](#managed-warehouse-levered-hosted) above. Check which the org is on with `levered warehouse status`.
-
-An exposure event needs: `optimization_id`, `anonymous_id`, `variant` (the full assignment), and `timestamp`.
-
-### React
-Docs: [React integration](https://docs.levered.dev/docs/sdk/react)
-
-```tsx
-import { LeveredProvider, useVariant } from '@levered_dev/sdk/react';
-
-// 1. Wrap app with provider — onExposure is required
-<LeveredProvider
-  apiUrl="https://api.levered.dev"
-  anonymousId={userId}
-  onExposure={(exposure) => {
-    // Log to your warehouse via Segment, Rudderstack, direct insert, etc.
-    analytics.track('levered_exposure', {
-      optimization_id: exposure.optimizationId,
-      anonymous_id: exposure.anonymousId,
-      variant: exposure.variant,
-      timestamp: new Date().toISOString(),
-    });
-  }}
->
-  <App />
-</LeveredProvider>
-
-// 2. Use variant in component — fallback = current values (no change if API is down)
-const { variant, isLoading } = useVariant({
-  optimizationId: '<uuid>',
-  fallback: { headline: 'Default', cta_text: 'Click' },
-  context: { device: 'mobile' },  // optional — for CMAB personalization
-});
-
-// variant.headline, variant.cta_text — always available
-```
-
-### Vanilla JS/TS
-Docs: [Vanilla JavaScript](https://docs.levered.dev/docs/sdk/vanilla)
-
-```ts
-import { LeveredClient } from '@levered_dev/sdk';
-
-const client = new LeveredClient({
-  apiUrl: 'https://api.levered.dev',
-  onExposure: (event) => {
-    // Log to your warehouse — this is required
-    analytics.track('levered_exposure', event);
-  },
-});
-
-const result = await client.getVariant({
-  anonymousId: 'user-123',
-  optimizationId: '<uuid>',
-  context: { device: 'mobile' },  // optional
-});
-
-if (result) {
-  // result.variant is Record<string, string | number | boolean>
-  // e.g. { headline: "Fast", cta_text: "Try Now" }
-}
-```
-
-### Admin Menu (dev/staging)
-```tsx
-import { LeveredAdminMenu } from '@levered_dev/sdk/react';
-
-<LeveredAdminMenu
-  enabled={process.env.NODE_ENV !== 'production'}
-  variants={[
-    { name: 'headline', options: [{ value: 'Fast' }, { value: 'Reliable' }] },
-  ]}
-  currentValues={variant}
-  onOverride={setOverride}
-  onReset={() => setOverride(null)}
-/>
-```
+**Context factors** only when there is a hypothesis that the best variant differs between segments. Each one divides the data further.
 
 ## Troubleshooting
 
-### Warehouse connection fails
-- Check `levered warehouse status` to see if a warehouse is connected.
-- If not connected, direct the user to set it up in the dashboard's Warehouse page (https://app.levered.dev/warehouse).
+### Model not learning, or no lift
+- Run `levered verify <optimization-id>`: do exposure ids match reward ids?
+- Check that exposures arrive (query the exposures table, or `levered optimizations observations <id>`).
+- Run `levered metrics preview <id>` to confirm that reward data is flowing.
+- Check the conversion window: rewards after the window do not count ([Exposures and Rewards](https://docs.levered.dev/docs/concepts/exposures-and-rewards)).
 
-### Model not learning / no lift
-- Check that exposures are being logged to the warehouse (query the exposure table).
-- Verify that `anonymous_id` in exposures matches `anonymous_id` in the reward metric query.
-- Run `levered metrics preview <id>` to confirm reward data is flowing.
-- Run `levered optimizations observations <id>` to see training data.
+### The two lift numbers differ
+This is expected. Read [Lift](https://docs.levered.dev/docs/concepts/lift) and explain which number answers the user's question.
 
 ### SDK returns fallback values
-- Check `levered optimizations show <id>` — is the optimization `live`?
-- Verify the API URL is correct (`https://api.levered.dev` for prod).
-- The SDK has a 2-second timeout — if the API is slow, it returns the fallback gracefully.
+- `levered optimizations show <id>`: is the optimization `live`?
+- Is the API URL `https://api.levered.dev`?
+- The SDK returns the fallback on a timeout or an error. Read the error handling section of the SDK page for the integration in use.
 
-## Concepts (for your reference)
-
-For detailed concepts, read the [concepts reference](concepts.md) when needed.
-
-**Key doc links to share with users:**
-- [Getting Started](https://docs.levered.dev/docs/getting-started) — end-to-end setup guide
-- [Connect Warehouse](https://docs.levered.dev/docs/getting-started/connect-warehouse) — BigQuery and Snowflake setup
-- [Define Metrics](https://docs.levered.dev/docs/getting-started/define-metrics) — SQL queries for rewards
-- [Integrate SDK](https://docs.levered.dev/docs/getting-started/integrate-sdk) — JavaScript SDK setup
-- [Concepts: Optimizations](https://docs.levered.dev/docs/concepts/optimizations) — how optimizations work
-- [CLI Commands](https://docs.levered.dev/docs/cli/commands) — full CLI reference
-- [API Reference](https://docs.levered.dev/docs/api) — REST API endpoints
+### Warehouse connection fails
+`levered warehouse status` shows whether a warehouse is connected. Connecting is a one-time step in the dashboard: https://app.levered.dev/warehouse (BigQuery, Snowflake, Postgres, or the Managed Warehouse). Follow the provider page in the docs.

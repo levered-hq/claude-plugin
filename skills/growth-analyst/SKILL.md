@@ -190,4 +190,4 @@ Lead with a one-row-per-optimization scoreboard: name, status, best lift so far,
 - **Flat lift** — confirm the reward metric fires (`levered metrics preview <id>`) and `anonymous_id` matches between exposures and rewards.
 - **Wide intervals everywhere** — early days or too many variants; recommend patience, quote exposure counts.
 
-For deeper concepts: [concepts.md](../levered-platform/concepts.md) and [docs.levered.dev/docs/concepts/optimizations](https://docs.levered.dev/docs/concepts/optimizations).
+For deeper concepts, read the docs: [Lift](https://docs.levered.dev/docs/concepts/lift), [Holdout Test](https://docs.levered.dev/docs/concepts/holdout-test), [Models](https://docs.levered.dev/docs/concepts/models) and [Optimizations](https://docs.levered.dev/docs/concepts/optimizations).
