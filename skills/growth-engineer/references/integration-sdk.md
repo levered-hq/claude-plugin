@@ -70,6 +70,23 @@ Now replace the local-override scaffolding with a real `useVariant` hook bound t
 
 4. **The anonymous id** is the one from the prototype ([prototype.md](prototype.md)), and the reward must carry the same id. On a connected warehouse, the exposure must land with `anonymous_id`, `optimization_id`, `variant`, `timestamp` and `is_holdout` columns; if the app already logs exposures to a table with other names, keep it and map its columns (phase 3 §2).
 5. **The holdout branch.** When the holdout keeps an experience that is none of the versions (`--control external`, phase 1 §4), the app renders it whenever `isHoldout` is `true`, ignores the returned variant, and still logs the exposure with `is_holdout: true`. Levered leaves holdout users out of training by their id; empty factor values on those rows are optional.
+6. **Values the code does not know.** Levels and factors can be added to a running optimization later. Levered does not serve an addition until someone presses Start serving in the Levered app, which they do after the code for it is deployed. The fallback below is the safety net for when that happens too early: the app shows the default for that factor and logs what it showed. The SDK fires `onExposure` with the value Levered sent, before anything renders, so do the swap in one function and use it in both places:
+   ```tsx
+   const LEVELS = {
+     headline: ['Ship faster', 'Save time'],
+     cta_text: ['Sign up', 'Join now'],
+   };
+
+   function shown(variant) {
+     return Object.fromEntries(
+       Object.keys(FALLBACK).map((factor) => [
+         factor,
+         LEVELS[factor].includes(variant[factor]) ? variant[factor] : FALLBACK[factor],
+       ]),
+     );
+   }
+   ```
+   Render with `const active = shown(variant ?? FALLBACK)` and log with `variant: shown(exposure.variant)`. A factor the code does not know is left out of the logged variant. When you build a new level or factor, add it to `LEVELS` and `FALLBACK` in the same change.
 
 For non-React apps, use `LeveredClient` directly instead of the hook.
 
